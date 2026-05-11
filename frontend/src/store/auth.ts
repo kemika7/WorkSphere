@@ -12,7 +12,16 @@ interface AuthState {
   setSession: (accessToken: string, refreshToken?: string) => Promise<User | null>;
   login: (email: string, password: string) => Promise<void>;
   register: (email: string, password: string, name: string) => Promise<void>;
-  logout: () => void;
+  logout: (allDevices?: boolean) => Promise<void>;
+}
+
+function tryConnectWs(token: string): void {
+  try {
+    ws.connect(token);
+  } catch (err) {
+    // eslint-disable-next-line no-console
+    console.warn("ws connect failed; continuing without realtime", err);
+  }
 }
 
 export const useAuthStore = create<AuthState>((set, get) => ({
@@ -30,7 +39,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     set({ loading: true });
     try {
       const user = await api.get<User>("/auth/me");
-      ws.connect(token);
+      tryConnectWs(token);
       set({ user, loading: false, hydrated: true });
     } catch {
       tokenStore.clear();
@@ -43,7 +52,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     if (refreshToken) tokenStore.setRefresh(refreshToken);
     try {
       const user = await api.get<User>("/auth/me");
-      ws.connect(accessToken);
+      tryConnectWs(accessToken);
       set({ user, hydrated: true });
       return user;
     } catch {
@@ -63,10 +72,13 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       );
       tokenStore.set(data.tokens.access_token);
       tokenStore.setRefresh(data.tokens.refresh_token);
-      ws.connect(data.tokens.access_token);
       set({ user: data.user, loading: false, hydrated: true });
-    } finally {
-      set((s) => ({ ...s, loading: false }));
+      // WS connect AFTER state is committed — a failed socket must never
+      // prevent the user from reaching the dashboard.
+      tryConnectWs(data.tokens.access_token);
+    } catch (err) {
+      set({ loading: false });
+      throw err;
     }
   },
 
@@ -80,16 +92,30 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       );
       tokenStore.set(data.tokens.access_token);
       tokenStore.setRefresh(data.tokens.refresh_token);
-      ws.connect(data.tokens.access_token);
       set({ user: data.user, loading: false, hydrated: true });
-    } finally {
-      set((s) => ({ ...s, loading: false }));
+      tryConnectWs(data.tokens.access_token);
+    } catch (err) {
+      set({ loading: false });
+      throw err;
     }
   },
 
-  logout: () => {
+  logout: async (allDevices = false) => {
+    const refresh = tokenStore.getRefresh();
+    try {
+      await api.post("/auth/logout", {
+        refresh_token: refresh,
+        all_devices: allDevices,
+      });
+    } catch {
+      /* token already invalid — proceed anyway */
+    }
     tokenStore.clear();
-    ws.disconnect();
+    try {
+      ws.disconnect();
+    } catch {
+      /* ignore */
+    }
     set({ user: null });
   },
 }));

@@ -8,6 +8,7 @@ from app.models.git_activity import GitActivity
 from app.models.project import Project
 from app.models.social_account import SocialAccount
 from app.services.github_sync import get_github_account, list_user_repos, sync_repo
+from app.services.realtime import emit_analytics_updated, emit_git_synced
 
 router = APIRouter(prefix="/git", tags=["git"])
 
@@ -198,4 +199,6 @@ async def trigger_sync(payload: SyncIn, current: CurrentUser, db: DbSession) -> 
         raise HTTPException(status.HTTP_403_FORBIDDEN, str(e)) from e
     except GitHubError as e:
         raise HTTPException(status.HTTP_502_BAD_GATEWAY, f"GitHub error: {e}") from e
+    await emit_git_synced(project_id=payload.project_id, repo=payload.full_name)
+    await emit_analytics_updated(project_id=payload.project_id, reason="git.synced")
     return {"repo": payload.full_name, **result}

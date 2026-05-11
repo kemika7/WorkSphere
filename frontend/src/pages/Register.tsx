@@ -3,6 +3,9 @@ import { Link, Navigate, useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
 
 import { GitHubButton } from "../components/auth/GitHubButton";
+import { GoogleButton } from "../components/auth/GoogleButton";
+import { OtpModal } from "../components/auth/OtpModal";
+import { PasswordStrength, evaluatePassword } from "../components/auth/PasswordStrength";
 import { Button } from "../components/ui/Button";
 import { Input } from "../components/ui/Input";
 import { ApiError } from "../lib/api";
@@ -15,15 +18,21 @@ export default function Register() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const [showOtp, setShowOtp] = useState(false);
 
-  if (user) return <Navigate to="/dashboard" replace />;
+  if (user && !showOtp) return <Navigate to="/dashboard" replace />;
 
   async function onSubmit(e: FormEvent) {
     e.preventDefault();
     setError(null);
+    if (evaluatePassword(password).score < 3) {
+      setError("Please choose a stronger password");
+      return;
+    }
     try {
       await register(email, password, name);
-      navigate("/dashboard");
+      // Server already issued a session AND sent a verification OTP.
+      setShowOtp(true);
     } catch (err) {
       setError(err instanceof ApiError ? err.detail : "Could not create account");
     }
@@ -70,9 +79,10 @@ export default function Register() {
             onChange={(e) => setPassword(e.target.value)}
             minLength={8}
             required
-            hint="At least 8 characters"
+            hint="At least 8 chars, with uppercase, number, and symbol"
             error={error ?? undefined}
           />
+          <PasswordStrength value={password} />
           <Button type="submit" className="w-full" disabled={loading}>
             {loading ? "Creating…" : "Create account"}
           </Button>
@@ -83,6 +93,7 @@ export default function Register() {
             <span className="h-px flex-1 bg-white/10" />
           </div>
 
+          <GoogleButton />
           <GitHubButton />
         </div>
 
@@ -93,6 +104,22 @@ export default function Register() {
           </Link>
         </p>
       </motion.form>
+
+      <OtpModal
+        email={email}
+        purpose="register"
+        open={showOtp}
+        onClose={() => {
+          setShowOtp(false);
+          navigate("/dashboard");
+        }}
+        onSuccess={() => {
+          setShowOtp(false);
+          navigate("/dashboard");
+        }}
+        title="Verify your email"
+        description="We sent a 6-digit code to confirm your address. You can also do this later from Profile."
+      />
     </div>
   );
 }

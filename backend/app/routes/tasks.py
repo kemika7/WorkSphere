@@ -7,6 +7,7 @@ from app.models.project import Project
 from app.models.task import Task
 from app.schemas.task import TaskCreate, TaskMove, TaskOut, TaskUpdate
 from app.services.audit import audit
+from app.services.realtime import emit_analytics_updated
 from app.websocket.manager import manager
 
 router = APIRouter(prefix="/tasks", tags=["tasks"])
@@ -90,6 +91,7 @@ async def create_task(
     await db.refresh(task)
     out = TaskOut.model_validate(task)
     await manager.broadcast("task.created", out.model_dump(mode="json"))
+    await emit_analytics_updated(project_id=out.project_id, reason="task.created")
     return out
 
 
@@ -105,6 +107,7 @@ async def update_task(
     await db.refresh(task)
     out = TaskOut.model_validate(task)
     await manager.broadcast("task.updated", out.model_dump(mode="json"))
+    await emit_analytics_updated(project_id=out.project_id, reason="task.updated")
     return out
 
 
@@ -119,6 +122,7 @@ async def move_task(
     await db.refresh(task)
     out = TaskOut.model_validate(task)
     await manager.broadcast("task.moved", out.model_dump(mode="json"))
+    await emit_analytics_updated(project_id=out.project_id, reason="task.moved")
     return out
 
 
@@ -128,6 +132,7 @@ async def delete_task(
 ) -> None:
     task = await _load_task_in_teams(db, task_id, team_ids)
     title = task.title
+    project_id = task.project_id
     await db.delete(task)
     await audit(
         db,
@@ -138,4 +143,7 @@ async def delete_task(
         summary=title,
     )
     await db.commit()
-    await manager.broadcast("task.deleted", {"id": task_id})
+    await manager.broadcast(
+        "task.deleted", {"id": task_id, "project_id": project_id}
+    )
+    await emit_analytics_updated(project_id=project_id, reason="task.deleted")

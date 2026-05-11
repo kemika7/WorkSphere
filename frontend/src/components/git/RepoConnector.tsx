@@ -47,6 +47,9 @@ export function RepoConnector({ project }: Props) {
       qc.invalidateQueries({ queryKey: ["git", "activity"] });
       qc.invalidateQueries({ queryKey: ["ai", "team"] });
       qc.invalidateQueries({ queryKey: ["ai", "me"] });
+      if (project?.id) {
+        qc.invalidateQueries({ queryKey: ["project", project.id] });
+      }
     },
     onError: (e) => setError(e instanceof ApiError ? e.detail : "Sync failed"),
   });

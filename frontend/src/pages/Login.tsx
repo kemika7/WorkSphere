@@ -3,30 +3,49 @@ import { Link, Navigate, useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
 
 import { GitHubButton } from "../components/auth/GitHubButton";
+import { GoogleButton } from "../components/auth/GoogleButton";
 import { Button } from "../components/ui/Button";
 import { Input } from "../components/ui/Input";
 import { ApiError } from "../lib/api";
 import { useAuthStore } from "../store/auth";
 
 export default function Login() {
-  const { user, login, loading } = useAuthStore();
+  const user = useAuthStore((s) => s.user);
+  const login = useAuthStore((s) => s.login);
+  const loading = useAuthStore((s) => s.loading);
   const navigate = useNavigate();
   const [email, setEmail] = useState("demo@worksphere.dev");
   const [password, setPassword] = useState("demo1234");
   const [error, setError] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
 
   if (user) return <Navigate to="/dashboard" replace />;
 
   async function onSubmit(e: FormEvent) {
     e.preventDefault();
+    if (submitting) return;
     setError(null);
+    setSubmitting(true);
     try {
-      await login(email, password);
+      await login(email.trim(), password);
       navigate("/dashboard");
     } catch (err) {
-      setError(err instanceof ApiError ? err.detail : "Could not sign in");
+      if (err instanceof ApiError) {
+        if (err.status === 401) setError("Wrong email or password.");
+        else if (err.status === 0)
+          setError("Could not reach the server. Is the backend running?");
+        else setError(err.detail || `Sign-in failed (HTTP ${err.status}).`);
+      } else {
+        setError("Unexpected error. Open the console for details.");
+        // eslint-disable-next-line no-console
+        console.error("login error", err);
+      }
+    } finally {
+      setSubmitting(false);
     }
   }
+
+  const disabled = loading || submitting;
 
   return (
     <div className="grid min-h-screen place-items-center px-4">
@@ -61,10 +80,19 @@ export default function Login() {
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             required
-            error={error ?? undefined}
           />
-          <Button type="submit" className="w-full" disabled={loading}>
-            {loading ? "Signing in…" : "Sign in"}
+          {error && (
+            <p className="rounded-lg border border-danger/30 bg-danger/10 px-3 py-2 text-xs text-danger">
+              {error}
+            </p>
+          )}
+          <div className="text-right">
+            <Link to="/forgot-password" className="text-xs text-primary hover:underline">
+              Forgot password?
+            </Link>
+          </div>
+          <Button type="submit" className="w-full" disabled={disabled}>
+            {disabled ? "Signing in…" : "Sign in"}
           </Button>
 
           <div className="flex items-center gap-3 py-1 text-[11px] uppercase tracking-wide text-text-muted">
@@ -73,6 +101,7 @@ export default function Login() {
             <span className="h-px flex-1 bg-white/10" />
           </div>
 
+          <GoogleButton />
           <GitHubButton />
         </div>
 

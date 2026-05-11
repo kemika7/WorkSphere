@@ -34,7 +34,14 @@ class WsClient {
   private open() {
     if (!this.token) return;
     const url = `${WS_BASE}/ws?token=${encodeURIComponent(this.token)}`;
-    this.socket = new WebSocket(url);
+    try {
+      this.socket = new WebSocket(url);
+    } catch (err) {
+      // Constructor can throw on invalid URL — never let that break login.
+      // eslint-disable-next-line no-console
+      console.warn("WebSocket construction failed:", err);
+      return;
+    }
 
     this.socket.onmessage = (ev) => {
       try {
@@ -49,6 +56,10 @@ class WsClient {
       if (this.intentionalClose) return;
       const delay = Math.min(1000 * 2 ** this.retry++, 15_000);
       setTimeout(() => this.open(), delay);
+    };
+
+    this.socket.onerror = () => {
+      // Network failure shouldn't bubble — onclose will retry.
     };
 
     this.socket.onopen = () => {

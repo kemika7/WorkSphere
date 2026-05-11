@@ -3,14 +3,31 @@ const BASE = import.meta.env.VITE_API_URL ?? "http://localhost:8000";
 const TOKEN_KEY = "ws.access_token";
 const REFRESH_KEY = "ws.refresh_token";
 
+function safeGet(key: string): string | null {
+  try {
+    return localStorage.getItem(key);
+  } catch {
+    return null;
+  }
+}
+
+function safeSet(key: string, value: string | null): void {
+  try {
+    if (value === null) localStorage.removeItem(key);
+    else localStorage.setItem(key, value);
+  } catch {
+    /* ignore */
+  }
+}
+
 export const tokenStore = {
-  get: () => localStorage.getItem(TOKEN_KEY),
-  set: (token: string) => localStorage.setItem(TOKEN_KEY, token),
-  getRefresh: () => localStorage.getItem(REFRESH_KEY),
-  setRefresh: (token: string) => localStorage.setItem(REFRESH_KEY, token),
+  get: () => safeGet(TOKEN_KEY),
+  set: (token: string) => safeSet(TOKEN_KEY, token),
+  getRefresh: () => safeGet(REFRESH_KEY),
+  setRefresh: (token: string) => safeSet(REFRESH_KEY, token),
   clear: () => {
-    localStorage.removeItem(TOKEN_KEY);
-    localStorage.removeItem(REFRESH_KEY);
+    safeSet(TOKEN_KEY, null);
+    safeSet(REFRESH_KEY, null);
   },
 };
 
@@ -32,16 +49,29 @@ async function request<T>(
     if (token) finalHeaders.set("Authorization", `Bearer ${token}`);
   }
 
-  const res = await fetch(`${BASE}${path}`, { ...rest, headers: finalHeaders });
+  let res: Response;
+  try {
+    res = await fetch(`${BASE}${path}`, { ...rest, headers: finalHeaders });
+  } catch (err) {
+    throw new ApiError(0, `Network error: could not reach ${BASE}`);
+  }
   if (!res.ok) {
-    let detail = res.statusText;
+    let detail: unknown = res.statusText;
     try {
       const data = await res.json();
       detail = data.detail ?? detail;
     } catch {
       /* ignore */
     }
-    throw new ApiError(res.status, typeof detail === "string" ? detail : "Request failed");
+    // 422 validation errors arrive as an array — surface the first message.
+    if (Array.isArray(detail)) {
+      const first = detail[0] as { msg?: string } | undefined;
+      detail = first?.msg ?? "Invalid request";
+    }
+    throw new ApiError(
+      res.status,
+      typeof detail === "string" ? detail : "Request failed",
+    );
   }
   if (res.status === 204) return undefined as T;
   return res.json() as Promise<T>;

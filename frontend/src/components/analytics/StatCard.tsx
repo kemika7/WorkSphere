@@ -5,11 +5,13 @@ import { type LucideIcon } from "lucide-react";
 
 interface Props {
   label: string;
-  value: number;
+  value: number | null | undefined;
   suffix?: string;
-  delta?: number;
+  delta?: number | null;
   icon: LucideIcon;
   accent?: "primary" | "success" | "warning" | "accent";
+  loading?: boolean;
+  emptyHint?: string;
 }
 
 const ACCENT: Record<NonNullable<Props["accent"]>, string> = {
@@ -26,14 +28,19 @@ export function StatCard({
   delta,
   icon: Icon,
   accent = "primary",
+  loading,
+  emptyHint,
 }: Props) {
   const motionVal = useMotionValue(0);
   const display = useTransform(motionVal, (v) => Math.round(v));
 
   useEffect(() => {
-    const controls = animate(motionVal, value, { duration: 0.9, ease: "easeOut" });
+    const target = typeof value === "number" ? value : 0;
+    const controls = animate(motionVal, target, { duration: 0.6, ease: "easeOut" });
     return controls.stop;
   }, [motionVal, value]);
+
+  const isEmpty = value === null || value === undefined;
 
   return (
     <motion.div
@@ -58,19 +65,33 @@ export function StatCard({
           <Icon size={14} />
         </span>
       </div>
-      <div className="mt-3 flex items-baseline gap-1">
-        <motion.span className="stat-num">{display}</motion.span>
-        {suffix && <span className="text-sm text-text-muted">{suffix}</span>}
-      </div>
-      {typeof delta === "number" && (
-        <div
-          className={clsx(
-            "mt-1 text-xs",
-            delta >= 0 ? "text-success" : "text-danger",
+
+      {loading ? (
+        <div className="mt-3 h-7 w-16 animate-pulse rounded-md bg-white/5" />
+      ) : isEmpty ? (
+        <div className="mt-3">
+          <div className="stat-num text-text-muted">—</div>
+          {emptyHint && (
+            <p className="mt-1 text-[11px] text-text-muted">{emptyHint}</p>
           )}
-        >
-          {delta >= 0 ? "▲" : "▼"} {Math.abs(delta)}% vs last week
         </div>
+      ) : (
+        <>
+          <div className="mt-3 flex items-baseline gap-1">
+            <motion.span className="stat-num">{display}</motion.span>
+            {suffix && <span className="text-sm text-text-muted">{suffix}</span>}
+          </div>
+          {typeof delta === "number" && (
+            <div
+              className={clsx(
+                "mt-1 text-xs",
+                delta >= 0 ? "text-success" : "text-danger",
+              )}
+            >
+              {delta >= 0 ? "▲" : "▼"} {Math.abs(delta)}% vs prior window
+            </div>
+          )}
+        </>
       )}
     </motion.div>
   );

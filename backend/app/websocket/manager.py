@@ -1,17 +1,20 @@
 """WebSocket hub.
 
-Phase 4: connections are user-aware so we can target broadcasts to a single
-user (notifications, mentions). Channel partitioning still happens client-side
-via the event payload.
+Connections are gated on a valid access token. When the token carries a
+``sid`` claim (issued from the session service), we also confirm the session
+hasn't been revoked — so logging out from another device boots the socket.
 """
 import asyncio
 import json
 from typing import Any, Iterable
 
-from fastapi import APIRouter, WebSocket, WebSocketDisconnect, status
+from fastapi import APIRouter, Depends, WebSocket, WebSocketDisconnect, status
 from jose import JWTError
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.auth.jwt import decode_token
+from app.database import get_db
+from app.services.sessions import session_is_active
 
 ws_router = APIRouter()
 
@@ -63,7 +66,11 @@ manager = ConnectionManager()
 
 
 @ws_router.websocket("/ws")
-async def ws_endpoint(ws: WebSocket, token: str | None = None) -> None:
+async def ws_endpoint(
+    ws: WebSocket,
+    token: str | None = None,
+    db: AsyncSession = Depends(get_db),
+) -> None:
     if not token:
         await ws.close(code=status.WS_1008_POLICY_VIOLATION)
         return
@@ -75,6 +82,11 @@ async def ws_endpoint(ws: WebSocket, token: str | None = None) -> None:
         if not user_id:
             raise JWTError("missing sub")
     except JWTError:
+        await ws.close(code=status.WS_1008_POLICY_VIOLATION)
+        return
+
+    sid = data.get("sid")
+    if sid and not await session_is_active(db, user_id, sid):
         await ws.close(code=status.WS_1008_POLICY_VIOLATION)
         return
 
