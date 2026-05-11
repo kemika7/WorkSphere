@@ -149,8 +149,8 @@ worksphere/
 │   ├── app/
 │   │   ├── auth/            JWT, password hashing, RBAC, OAuth abstraction
 │   │   ├── integrations/    GitHub provider (httpx)
-│   │   ├── models/          SQLAlchemy 2.0 models (11 tables)
-│   │   ├── routes/          FastAPI routers (15 modules)
+│   │   ├── models/          SQLAlchemy 2.0 models (16 tables)
+│   │   ├── routes/          FastAPI routers (16 modules)
 │   │   ├── services/        AI scoring, ML pipeline, snapshots, sync, mentions, audit
 │   │   ├── websocket/       User-aware connection manager
 │   │   ├── config.py        pydantic-settings
@@ -158,7 +158,7 @@ worksphere/
 │   │   ├── deps.py          CurrentUser / DbSession FastAPI deps
 │   │   ├── main.py          FastAPI app, CORS, router registration
 │   │   └── seed.py          Idempotent demo seed
-│   ├── alembic/             Migrations (0001 → 0003)
+│   ├── alembic/             Migrations (0001 → 0004)
 │   ├── tests/               Pytest smoke tests
 │   ├── Dockerfile
 │   └── pyproject.toml
@@ -352,4 +352,3 @@ cd backend && ruff check .
 ## License
 
 Proprietary — all rights reserved unless otherwise stated.
-# WorkSphere
