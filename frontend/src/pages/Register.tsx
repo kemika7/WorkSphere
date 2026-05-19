@@ -3,7 +3,6 @@ import { Link, Navigate, useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
 
 import { GitHubButton } from "../components/auth/GitHubButton";
-import { GoogleButton } from "../components/auth/GoogleButton";
 import { OtpModal } from "../components/auth/OtpModal";
 import { PasswordStrength, evaluatePassword } from "../components/auth/PasswordStrength";
 import { Button } from "../components/ui/Button";
@@ -54,6 +53,17 @@ export default function Register() {
         </div>
 
         <div className="space-y-4">
+          <GitHubButton prominent label="Sign in with GitHub" />
+          <p className="text-center text-[11px] text-text-muted">
+            Recommended — WorkSphere syncs with your repos, commits, and PRs.
+          </p>
+
+          <div className="flex items-center gap-3 py-1 text-[11px] uppercase tracking-wide text-text-muted">
+            <span className="h-px flex-1 bg-white/10" />
+            or sign up with email
+            <span className="h-px flex-1 bg-white/10" />
+          </div>
+
           <Input
             label="Full name"
             name="name"
@@ -83,18 +93,9 @@ export default function Register() {
             error={error ?? undefined}
           />
           <PasswordStrength value={password} />
-          <Button type="submit" className="w-full" disabled={loading}>
-            {loading ? "Creating…" : "Create account"}
+          <Button type="submit" variant="ghost" className="w-full" disabled={loading}>
+            {loading ? "Creating…" : "Create account with email"}
           </Button>
-
-          <div className="flex items-center gap-3 py-1 text-[11px] uppercase tracking-wide text-text-muted">
-            <span className="h-px flex-1 bg-white/10" />
-            or
-            <span className="h-px flex-1 bg-white/10" />
-          </div>
-
-          <GoogleButton />
-          <GitHubButton />
         </div>
 
         <p className="mt-6 text-center text-xs text-text-muted">

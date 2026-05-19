@@ -29,7 +29,6 @@ from app.config import settings
 log = logging.getLogger("worksphere.auth")
 from app.deps import CurrentUser, DbSession, get_current_user, oauth2_scheme
 from app.integrations.github import GitHubError, github
-from app.integrations.google import GoogleError, google
 from app.models.social_account import SocialAccount
 from app.models.user import User
 from app.schemas.auth import (
@@ -63,10 +62,6 @@ def _now() -> datetime:
 
 def _github_redirect_uri(request: Request) -> str:
     return str(request.url_for("github_callback"))
-
-
-def _google_redirect_uri(request: Request) -> str:
-    return str(request.url_for("google_callback"))
 
 
 def _ua(request: Request) -> str | None:
@@ -500,111 +495,6 @@ async def github_callback(
         provider_user_id=provider_user_id,
         handle=handle,
         access_token=access_token,
-    )
-    tokens = await _issue_token_pair(db, request, user)
-    await db.commit()
-
-    qs = urlencode(
-        {
-            "token": tokens.access_token,
-            "refresh": tokens.refresh_token,
-            "sid": tokens.session_id or "",
-        }
-    )
-    return RedirectResponse(f"{front}/auth/callback?{qs}", status_code=status.HTTP_302_FOUND)
-
-
-# ─── Google OAuth ────────────────────────────────────────────────────────────
-
-
-@router.get("/google/start")
-async def google_start(
-    request: Request,
-    db: DbSession,
-    link: bool = False,
-    token: str | None = None,
-) -> dict[str, str]:
-    if not google.configured:
-        raise HTTPException(
-            status.HTTP_400_BAD_REQUEST,
-            "Google OAuth is not configured on this server.",
-        )
-
-    link_user_id: str | None = None
-    if link:
-        bearer = token or await oauth2_scheme(request)
-        if not bearer:
-            raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Missing token for link flow")
-        current = await get_current_user(bearer, db)
-        link_user_id = current.id
-
-    state = create_state_token("google", link_user_id=link_user_id)
-    url = google.authorize_url(state, _google_redirect_uri(request))
-    return {"url": url}
-
-
-@router.get("/google/callback", name="google_callback")
-async def google_callback(
-    request: Request,
-    db: DbSession,
-    code: str | None = None,
-    state: str | None = None,
-    error: str | None = None,
-) -> RedirectResponse:
-    front = settings.frontend_url.rstrip("/")
-
-    if error or not code or not state:
-        return RedirectResponse(
-            f"{front}/auth/callback?error={error or 'oauth_failed'}",
-            status_code=status.HTTP_302_FOUND,
-        )
-
-    try:
-        payload = decode_token(state)
-        if payload.get("type") != "oauth_state" or payload.get("provider") != "google":
-            raise JWTError("invalid state")
-    except JWTError:
-        return RedirectResponse(
-            f"{front}/auth/callback?error=invalid_state", status_code=status.HTTP_302_FOUND
-        )
-
-    try:
-        tokens_body = await google.exchange_code(code, _google_redirect_uri(request))
-        profile = await google.fetch_profile(tokens_body["access_token"])
-    except (GoogleError, httpx.HTTPError) as e:
-        return RedirectResponse(
-            f"{front}/auth/callback?error=google_api&detail={str(e)[:80]}",
-            status_code=status.HTTP_302_FOUND,
-        )
-
-    provider_user_id = str(profile.get("sub"))
-    raw_email = profile.get("email")
-    email = normalize_email(raw_email) if raw_email else None
-    name = profile.get("name") or (email.split("@")[0] if email else "Google User")
-    avatar_url = profile.get("picture")
-    email_verified = bool(profile.get("email_verified"))
-    link_user_id: str | None = payload.get("link_user_id")
-
-    user = await _resolve_or_create_user(
-        db,
-        provider="google",
-        link_user_id=link_user_id,
-        provider_user_id=provider_user_id,
-        email=email,
-        name=name,
-        avatar_url=avatar_url,
-        fallback_email=f"{provider_user_id}@users.noreply.google.com",
-        mark_email_verified=email_verified,
-    )
-
-    await _upsert_social_account(
-        db,
-        provider="google",
-        user_id=user.id,
-        provider_user_id=provider_user_id,
-        handle=email,
-        access_token=tokens_body.get("access_token"),
-        refresh_token=tokens_body.get("refresh_token"),
     )
     tokens = await _issue_token_pair(db, request, user)
     await db.commit()

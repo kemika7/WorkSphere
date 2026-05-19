@@ -161,6 +161,8 @@ export interface ProjectInsights {
 export interface GitEvent {
   id: string;
   user_id: string;
+  author_name: string | null;
+  author_avatar: string | null;
   type: "commit" | "pr" | "branch" | string;
   repo: string;
   branch: string | null;
@@ -182,7 +184,6 @@ export interface NotificationItem {
 
 export interface IntegrationsStatus {
   github: { configured: boolean };
-  google?: { configured: boolean };
 }
 
 export interface GitHubConnection {

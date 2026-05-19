@@ -2,7 +2,6 @@ import { useQuery } from "@tanstack/react-query";
 import { Github, Mail, Shield } from "lucide-react";
 
 import { GitHubButton } from "../components/auth/GitHubButton";
-import { GoogleButton } from "../components/auth/GoogleButton";
 import { SessionList } from "../components/auth/SessionList";
 import { Card } from "../components/ui/Card";
 import { api } from "../lib/api";
@@ -53,7 +52,10 @@ export default function Profile() {
           <li className="flex items-center gap-3">
             <Shield size={14} className="text-text-muted" />
             <span>
-              Role: <span className="font-medium">{user.role}</span>
+              Role:{" "}
+              <span className="font-medium">
+                {user.role === "owner" ? "PM" : user.role}
+              </span>
             </span>
           </li>
           {perms.data && perms.data.permissions.length > 0 && (
@@ -93,19 +95,6 @@ export default function Profile() {
             {conn.data?.configured && !conn.data.connected && (
               <GitHubButton link className="w-auto" label="Connect" />
             )}
-          </div>
-
-          <div className="flex items-center justify-between gap-3">
-            <div className="flex items-center gap-3">
-              <div className="grid h-4 w-4 place-items-center text-[10px] text-text-muted">G</div>
-              <div>
-                <div className="text-sm font-medium">Google</div>
-                <div className="text-xs text-text-muted">
-                  Use Google to sign in or recover your account
-                </div>
-              </div>
-            </div>
-            <GoogleButton link className="w-auto" label="Connect" />
           </div>
         </div>
       </Card>

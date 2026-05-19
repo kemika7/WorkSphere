@@ -1,7 +1,6 @@
 from fastapi import APIRouter
 
 from app.integrations.github import github
-from app.integrations.google import google
 
 router = APIRouter(prefix="/integrations", tags=["integrations"])
 
@@ -10,5 +9,4 @@ router = APIRouter(prefix="/integrations", tags=["integrations"])
 async def status() -> dict:
     return {
         "github": {"configured": github.configured},
-        "google": {"configured": google.configured},
     }

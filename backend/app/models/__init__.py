@@ -1,7 +1,6 @@
 from app.models.base import Base
 from app.models.ai_score import AIScore
 from app.models.audit_log import AuditLog
-from app.models.chat import ChatMessage
 from app.models.comment import Comment
 from app.models.git_activity import GitActivity
 from app.models.notification import Notification
@@ -18,7 +17,6 @@ __all__ = [
     "Base",
     "AIScore",
     "AuditLog",
-    "ChatMessage",
     "Comment",
     "GitActivity",
     "Notification",

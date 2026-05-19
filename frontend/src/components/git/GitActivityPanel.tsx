@@ -19,6 +19,17 @@ function relative(when: string): string {
   return `${Math.round(hours / 24)}d ago`;
 }
 
+function initialsOf(name: string | null | undefined): string {
+  if (!name) return "?";
+  return name
+    .split(" ")
+    .map((p) => p[0])
+    .filter(Boolean)
+    .slice(0, 2)
+    .join("")
+    .toUpperCase();
+}
+
 interface Props {
   events: GitEvent[];
   loading?: boolean;
@@ -55,16 +66,41 @@ export function GitActivityPanel({ events, loading, repoConnected }: Props) {
         <ul className="space-y-3">
           {events.slice(0, 8).map((e) => {
             const Icon = iconFor(e.type);
+            const author = e.author_name ?? "Unknown";
             return (
               <li key={e.id} className="flex items-start gap-3">
-                <div className="grid h-8 w-8 place-items-center rounded-lg bg-white/5 text-text-muted">
-                  <Icon size={14} />
+                <div className="relative">
+                  {e.author_avatar ? (
+                    <img
+                      src={e.author_avatar}
+                      alt={author}
+                      className="h-8 w-8 rounded-lg object-cover"
+                    />
+                  ) : (
+                    <div className="grid h-8 w-8 place-items-center rounded-lg bg-primary-grad text-[11px] font-semibold">
+                      {initialsOf(e.author_name)}
+                    </div>
+                  )}
+                  <span className="absolute -bottom-1 -right-1 grid h-4 w-4 place-items-center rounded-full border-2 border-surface bg-white/10 text-text-muted">
+                    <Icon size={9} />
+                  </span>
                 </div>
                 <div className="min-w-0 flex-1">
                   <div className="truncate text-sm">
+                    <span className="font-medium">{author}</span>
+                    <span className="text-text-muted">
+                      {" "}
+                      {e.type === "pr"
+                        ? "opened PR"
+                        : e.type === "branch"
+                        ? "pushed branch"
+                        : "committed"}
+                    </span>
+                  </div>
+                  <div className="truncate text-xs text-text-muted">
                     {e.title ?? `${e.type} on ${e.branch ?? "main"}`}
                   </div>
-                  <div className="text-xs text-text-muted">
+                  <div className="text-[11px] text-text-muted">
                     <span className="font-mono">{e.repo}</span>
                     {" · "}
                     {relative(e.occurred_at)}

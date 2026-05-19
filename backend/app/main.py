@@ -8,7 +8,6 @@ from app.routes import (
     ai,
     audit,
     auth,
-    chat,
     comments,
     exports,
     git,
@@ -65,7 +64,6 @@ app.include_router(comments.router)
 app.include_router(git.router)
 app.include_router(ai.router)
 app.include_router(notifications.router)
-app.include_router(chat.router)
 app.include_router(integrations.router)
 app.include_router(exports.router)
 app.include_router(audit.router)

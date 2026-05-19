@@ -73,10 +73,10 @@ async def heatmap_endpoint(
     for uid in member_ids:
         for cell in await heatmap(db, user_id=uid, days=days):
             slot = aggregate.setdefault(
-                cell["date"], {"date": cell["date"], "commits": 0, "tasks": 0, "total": 0}
+                cell["date"], {"date": cell["date"], "commits": 0, "prs": 0, "total": 0}
             )
             slot["commits"] += cell["commits"]
-            slot["tasks"] += cell["tasks"]
+            slot["prs"] += cell["prs"]
             slot["total"] += cell["total"]
     return sorted(aggregate.values(), key=lambda c: c["date"])
 

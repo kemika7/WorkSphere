@@ -6,7 +6,7 @@ import { Card } from "../ui/Card";
 export interface HeatmapPoint {
   date: string;
   commits: number;
-  tasks: number;
+  prs: number;
   total: number;
 }
 
@@ -22,7 +22,7 @@ export function ActivityHeatmap({ data, weeks = 13 }: Props) {
   const max = Math.max(1, ...cells.flat().map((c) => c?.total ?? 0));
 
   return (
-    <Card title="Activity heatmap" subtitle="Commits + completed tasks">
+    <Card title="Activity heatmap" subtitle="GitHub commits + pull requests">
       <div className="flex gap-2">
         <div className="grid grid-rows-7 gap-1 pt-4 text-[10px] text-text-muted">
           {WEEK_LABELS.map((l, i) => (
@@ -78,7 +78,7 @@ function buildGrid(data: HeatmapPoint[], weeks: number): (HeatmapPoint | null)[]
     const week: (HeatmapPoint | null)[] = [];
     for (let d = 0; d < 7; d++) {
       const key = cursor.toISOString().slice(0, 10);
-      const cell = cursor > today ? null : byDate.get(key) ?? { date: key, commits: 0, tasks: 0, total: 0 };
+      const cell = cursor > today ? null : byDate.get(key) ?? { date: key, commits: 0, prs: 0, total: 0 };
       week.push(cell);
       cursor.setDate(cursor.getDate() + 1);
     }

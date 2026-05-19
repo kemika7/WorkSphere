@@ -5,7 +5,6 @@ import ProtectedRoute from "./components/auth/ProtectedRoute";
 import DashboardLayout from "./components/layout/DashboardLayout";
 import { useAuthStore } from "./store/auth";
 import AuthCallback from "./pages/AuthCallback";
-import Chat from "./pages/Chat";
 import Dashboard from "./pages/Dashboard";
 import ForgotPassword from "./pages/ForgotPassword";
 import GitActivity from "./pages/GitActivity";
@@ -44,7 +43,6 @@ export default function App() {
         <Route path="/insights" element={<Insights />} />
         <Route path="/git" element={<GitActivity />} />
         <Route path="/team" element={<Team />} />
-        <Route path="/chat" element={<Chat />} />
         <Route path="/profile" element={<Profile />} />
       </Route>
 

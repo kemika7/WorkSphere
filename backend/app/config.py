@@ -16,10 +16,6 @@ class Settings(BaseSettings):
     github_client_secret: str = ""
     github_oauth_scopes: str = "read:user user:email public_repo"
 
-    google_client_id: str = ""
-    google_client_secret: str = ""
-    google_oauth_scopes: str = "openid email profile"
-
     # OTP / email-verification policy
     otp_length: int = 6
     otp_ttl_minutes: int = 10

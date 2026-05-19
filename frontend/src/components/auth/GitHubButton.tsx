@@ -11,9 +11,11 @@ interface Props {
   link?: boolean;
   label?: string;
   className?: string;
+  /** Render as the primary call-to-action (filled, taller, GitHub-branded). */
+  prominent?: boolean;
 }
 
-export function GitHubButton({ link = false, label, className }: Props) {
+export function GitHubButton({ link = false, label, className, prominent = false }: Props) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -46,6 +48,9 @@ export function GitHubButton({ link = false, label, className }: Props) {
     }
   }
 
+  const prominentClasses =
+    "w-full h-12 text-sm bg-[#24292f] hover:bg-[#1b1f24] text-white border border-white/10 shadow-glow";
+
   return (
     <div className={className}>
       <Button
@@ -53,10 +58,12 @@ export function GitHubButton({ link = false, label, className }: Props) {
         variant="ghost"
         onClick={start}
         disabled={loading}
-        className="w-full"
+        className={prominent ? prominentClasses : "w-full"}
       >
-        <Github size={16} />
-        {loading ? "Redirecting…" : label ?? (link ? "Connect GitHub" : "Continue with GitHub")}
+        <Github size={prominent ? 18 : 16} />
+        {loading
+          ? "Redirecting…"
+          : label ?? (link ? "Connect GitHub" : prominent ? "Continue with GitHub" : "Continue with GitHub")}
       </Button>
       {error && <p className="mt-2 text-xs text-danger">{error}</p>}
     </div>

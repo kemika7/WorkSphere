@@ -2,7 +2,6 @@ import { LogOut, Search } from "lucide-react";
 
 import { NotificationDropdown } from "../notifications/NotificationDropdown";
 import { useAuthStore } from "../../store/auth";
-import { ProjectSelector } from "./ProjectSelector";
 
 export default function Navbar() {
   const { user, logout } = useAuthStore();
@@ -15,8 +14,7 @@ export default function Navbar() {
 
   return (
     <header className="sticky top-0 z-20 flex h-14 items-center gap-3 border-b border-white/5 bg-bg/70 px-4 backdrop-blur-xl md:px-6">
-      <ProjectSelector />
-      <div className="relative flex-1 max-w-lg">
+      <div className="relative flex-1">
         <Search
           size={14}
           className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-text-muted"
@@ -28,9 +26,10 @@ export default function Navbar() {
         />
       </div>
 
-      <NotificationDropdown />
+      <div className="ml-auto flex items-center gap-3">
+        <NotificationDropdown />
 
-      <div className="flex items-center gap-3 rounded-xl border border-white/5 bg-surface/60 px-2 py-1.5">
+        <div className="flex items-center gap-3 rounded-xl border border-white/5 bg-surface/60 px-2 py-1.5">
         <div className="grid h-7 w-7 place-items-center rounded-lg bg-primary-grad text-xs font-semibold">
           {initials ?? "?"}
         </div>
@@ -45,6 +44,7 @@ export default function Navbar() {
         >
           <LogOut size={14} />
         </button>
+        </div>
       </div>
     </header>
   );

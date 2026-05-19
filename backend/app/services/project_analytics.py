@@ -13,6 +13,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.models.git_activity import GitActivity
 from app.models.project import Project
 from app.models.task import Task
+from app.models.user import User
 
 MIN_ACTIVITY_FOR_AI = 3  # at least N tasks+commits combined to compute scores
 VALID_TIMEFRAMES = {7, 14, 30, 60, 90}
@@ -229,14 +230,36 @@ async def project_ai_score(
     def _clamp(v: float, lo: float = 0.0, hi: float = 100.0) -> float:
         return max(lo, min(hi, v))
 
-    productivity = _clamp(
-        tasks["completed"] * 8 + git["commits"] * 3 + git["prs"] * 6
-        - tasks["overdue"] * 5
+    # Diminishing-returns scoring so the dashboard doesn't pin to 100 the moment
+    # a sprint ships. ``raw / (raw + K)`` is monotonic and asymptotic to 1; K sets
+    # the "halfway point" for that signal type. Picked from real seed-data ranges:
+    # K_prod ≈ a typical two-week sprint, K_collab ≈ a small team's PR volume.
+    def _curve(raw: float, half: float) -> float:
+        if raw <= 0:
+            return 0.0
+        return 100.0 * raw / (raw + half)
+
+    prod_raw = max(
+        0.0,
+        tasks["completed"] * 5
+        + git["commits"] * 2
+        + git["prs"] * 3
+        - tasks["overdue"] * 4,
     )
-    collaboration = _clamp(git["prs"] * 12 + git["contributors"] * 8 + git["commits"] * 1.5)
-    efficiency = _clamp(
-        100 - tasks["overdue"] * 12 + min(tasks["completed"], 10) * 2
-    )
+    productivity = _curve(prod_raw, half=60.0)
+
+    collab_raw = git["prs"] * 6 + max(0, git["contributors"] - 1) * 5 + git["commits"] * 0.4
+    collaboration = _curve(collab_raw, half=30.0)
+
+    closed = tasks["completed"]
+    overdue = tasks["overdue"]
+    # On-time completion rate over closed + currently-late work. Falls back to a
+    # neutral 70 when there is nothing finished yet but the window otherwise
+    # produced signal (commits/PRs).
+    if closed + overdue == 0:
+        efficiency = 70.0
+    else:
+        efficiency = _clamp(100.0 * closed / (closed + overdue))
     burnout = _clamp(
         (tasks["in_progress"] * 6 + tasks["overdue"] * 10 + git["commits"] * 0.5)
         / 100,
@@ -323,16 +346,19 @@ async def project_git_activity(
 ) -> list[dict]:
     rows = (
         await db.execute(
-            select(GitActivity)
+            select(GitActivity, User)
+            .join(User, User.id == GitActivity.user_id)
             .where(GitActivity.project_id == project_id)
             .order_by(desc(GitActivity.occurred_at))
             .limit(limit)
         )
-    ).scalars().all()
+    ).all()
     return [
         {
             "id": r.id,
             "user_id": r.user_id,
+            "author_name": u.name,
+            "author_avatar": u.avatar_url,
             "type": r.activity_type,
             "repo": r.repo,
             "branch": r.branch,
@@ -341,7 +367,7 @@ async def project_git_activity(
             "url": r.url,
             "occurred_at": r.occurred_at.isoformat(),
         }
-        for r in rows
+        for r, u in rows
     ]
 
 

@@ -3,7 +3,6 @@ import { Link, Navigate, useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
 
 import { GitHubButton } from "../components/auth/GitHubButton";
-import { GoogleButton } from "../components/auth/GoogleButton";
 import { Button } from "../components/ui/Button";
 import { Input } from "../components/ui/Input";
 import { ApiError } from "../lib/api";
@@ -63,6 +62,17 @@ export default function Login() {
         </div>
 
         <div className="space-y-4">
+          <GitHubButton prominent />
+          <p className="text-center text-[11px] text-text-muted">
+            Recommended — WorkSphere syncs with your GitHub activity.
+          </p>
+
+          <div className="flex items-center gap-3 py-1 text-[11px] uppercase tracking-wide text-text-muted">
+            <span className="h-px flex-1 bg-white/10" />
+            or sign in with email
+            <span className="h-px flex-1 bg-white/10" />
+          </div>
+
           <Input
             label="Email"
             name="email"
@@ -91,18 +101,9 @@ export default function Login() {
               Forgot password?
             </Link>
           </div>
-          <Button type="submit" className="w-full" disabled={disabled}>
-            {disabled ? "Signing in…" : "Sign in"}
+          <Button type="submit" variant="ghost" className="w-full" disabled={disabled}>
+            {disabled ? "Signing in…" : "Sign in with email"}
           </Button>
-
-          <div className="flex items-center gap-3 py-1 text-[11px] uppercase tracking-wide text-text-muted">
-            <span className="h-px flex-1 bg-white/10" />
-            or
-            <span className="h-px flex-1 bg-white/10" />
-          </div>
-
-          <GoogleButton />
-          <GitHubButton />
         </div>
 
         <p className="mt-6 text-center text-xs text-text-muted">

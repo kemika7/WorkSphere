@@ -74,16 +74,30 @@ async def _user_metrics(db: AsyncSession, user_id: str, since: datetime) -> dict
 
 
 def _score(metrics: dict) -> dict:
-    productivity = _clamp(
-        metrics["completed"] * 8
-        + metrics["commits"] * 3
-        + metrics["prs"] * 6
-        - metrics["overdue"] * 5
+    # Diminishing-returns curve: a busy fortnight scores high but never trivially
+    # saturates at 100, so the dashboard differentiates real work from noise.
+    def _curve(raw: float, half: float) -> float:
+        if raw <= 0:
+            return 0.0
+        return 100.0 * raw / (raw + half)
+
+    prod_raw = max(
+        0.0,
+        metrics["completed"] * 5
+        + metrics["commits"] * 2
+        + metrics["prs"] * 3
+        - metrics["overdue"] * 4,
     )
-    collaboration = _clamp(metrics["prs"] * 12 + metrics["commits"] * 1.5)
-    efficiency = _clamp(
-        100 - metrics["overdue"] * 12 + min(metrics["completed"], 10) * 2
-    )
+    productivity = _curve(prod_raw, half=40.0)
+    collaboration = _curve(metrics["prs"] * 6 + metrics["commits"] * 0.4, half=20.0)
+
+    closed = metrics["completed"]
+    overdue = metrics["overdue"]
+    if closed + overdue == 0:
+        efficiency = 70.0
+    else:
+        efficiency = _clamp(100.0 * closed / (closed + overdue))
+
     burnout_risk = _clamp(
         (metrics["in_flight"] * 6 + metrics["overdue"] * 10 + metrics["commits"] * 0.5) / 100
         - 0.1,

@@ -2,7 +2,6 @@ import { Link } from "react-router-dom";
 import { motion } from "framer-motion";
 import {
   Activity,
-  ArrowRight,
   BrainCircuit,
   GitBranch,
   KanbanSquare,
@@ -11,6 +10,7 @@ import {
   Users,
 } from "lucide-react";
 
+import { GitHubButton } from "../components/auth/GitHubButton";
 import { Button } from "../components/ui/Button";
 import { useAuthStore } from "../store/auth";
 
@@ -33,7 +33,7 @@ const FEATURES = [
   {
     icon: Users,
     title: "Team collaboration",
-    body: "Roles, mentions, chat, and notifications — wired through a single websocket bus.",
+    body: "Roles, mentions, and notifications — wired through a single websocket bus.",
   },
   {
     icon: Activity,
@@ -43,7 +43,7 @@ const FEATURES = [
   {
     icon: ShieldCheck,
     title: "Enterprise auth",
-    body: "JWT with refresh-token rotation, Google OAuth, email OTP, and full session control.",
+    body: "JWT with refresh-token rotation, GitHub OAuth, email OTP, and full session control.",
   },
 ] as const;
 
@@ -66,24 +66,7 @@ export default function Landing() {
           <span className="font-display text-base font-semibold">WorkSphere</span>
         </Link>
         <nav className="flex items-center gap-2">
-          {user ? (
-            <Link to="/dashboard">
-              <Button size="sm">
-                Open dashboard <ArrowRight size={14} />
-              </Button>
-            </Link>
-          ) : (
-            <>
-              <Link to="/login">
-                <Button variant="ghost" size="sm">
-                  Sign in
-                </Button>
-              </Link>
-              <Link to="/register">
-                <Button size="sm">Get started</Button>
-              </Link>
-            </>
-          )}
+          <GitHubButton className="w-auto" label={user ? "Continue with GitHub" : "Sign in with GitHub"} />
         </nav>
       </header>
 
@@ -109,26 +92,12 @@ export default function Landing() {
               to whichever project you're shipping today. No fake analytics, no demo data.
             </p>
             <div className="mt-7 flex flex-wrap items-center gap-3">
-              {user ? (
-                <Link to="/dashboard">
-                  <Button size="md">
-                    Open your dashboard <ArrowRight size={14} />
-                  </Button>
-                </Link>
-              ) : (
-                <>
-                  <Link to="/register">
-                    <Button size="md">
-                      Create your workspace <ArrowRight size={14} />
-                    </Button>
-                  </Link>
-                  <Link to="/login">
-                    <Button variant="ghost" size="md">
-                      Try the demo account
-                    </Button>
-                  </Link>
-                </>
-              )}
+              <GitHubButton prominent label="Sign in with GitHub" className="w-auto min-w-[240px]" />
+              <Link to="/login">
+                <Button variant="ghost" size="md">
+                  Try the demo account
+                </Button>
+              </Link>
             </div>
             <p className="mt-4 text-xs text-text-muted">
               Demo:{" "}
@@ -186,20 +155,7 @@ export default function Landing() {
             Spin up a workspace in seconds. Your data, your analytics, your project.
           </p>
           <div className="mt-5 flex justify-center gap-2">
-            {user ? (
-              <Link to="/dashboard">
-                <Button>Open dashboard</Button>
-              </Link>
-            ) : (
-              <>
-                <Link to="/register">
-                  <Button>Get started free</Button>
-                </Link>
-                <Link to="/login">
-                  <Button variant="ghost">Sign in</Button>
-                </Link>
-              </>
-            )}
+            <GitHubButton className="w-auto min-w-[220px]" label="Sign in with GitHub" />
           </div>
         </div>
       </section>

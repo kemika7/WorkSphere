@@ -2,7 +2,6 @@ import {
   GitBranch,
   KanbanSquare,
   LayoutDashboard,
-  MessageSquare,
   Sparkles,
   User,
   Users,
@@ -18,7 +17,6 @@ const NAV = [
   { to: "/insights", label: "AI Insights", icon: Sparkles },
   { to: "/git", label: "Git Activity", icon: GitBranch },
   { to: "/team", label: "Team", icon: Users },
-  { to: "/chat", label: "Chat", icon: MessageSquare },
   { to: "/profile", label: "Profile", icon: User },
 ];
 

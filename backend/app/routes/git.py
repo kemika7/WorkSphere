@@ -7,6 +7,7 @@ from app.integrations.github import GitHubError, github
 from app.models.git_activity import GitActivity
 from app.models.project import Project
 from app.models.social_account import SocialAccount
+from app.models.user import User
 from app.services.github_sync import get_github_account, list_user_repos, sync_repo
 from app.services.realtime import emit_analytics_updated, emit_git_synced
 
@@ -22,16 +23,19 @@ async def list_activity(
     member_ids = await team_member_ids(db, team_ids)
     rows = (
         await db.execute(
-            select(GitActivity)
+            select(GitActivity, User)
+            .join(User, User.id == GitActivity.user_id)
             .where(GitActivity.user_id.in_(member_ids))
             .order_by(desc(GitActivity.occurred_at))
             .limit(limit)
         )
-    ).scalars().all()
+    ).all()
     return [
         {
             "id": r.id,
             "user_id": r.user_id,
+            "author_name": u.name,
+            "author_avatar": u.avatar_url,
             "type": r.activity_type,
             "repo": r.repo,
             "branch": r.branch,
@@ -40,7 +44,7 @@ async def list_activity(
             "url": r.url,
             "occurred_at": r.occurred_at.isoformat(),
         }
-        for r in rows
+        for r, u in rows
     ]
 
 
